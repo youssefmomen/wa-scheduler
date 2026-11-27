@@ -3,40 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#128C7E">
+<meta name="theme-color" content="#070b10">
 <link rel="manifest" href="manifest.webmanifest">
 <title>جدولة واتساب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f2f2f2;color:#111;padding-bottom:76px}
-header{background:#128C7E;color:#fff;padding:14px 16px;font-size:20px;font-weight:700;position:sticky;top:0;z-index:5}
-main{padding:12px;max-width:640px;margin:0 auto}
-.card{background:#fff;border-radius:12px;padding:12px;margin:10px 0;box-shadow:0 1px 3px #0002}
-.card h3{margin:0 0 6px;font-size:17px}
-.muted{color:#666;font-size:13px}
-button,.btn{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:#128C7E;color:#fff;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
-button.sec{background:#e3e3e3;color:#222}
-button.red{background:#c62828}
-button.big{width:100%;font-size:19px;padding:16px;margin:8px 0}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+:root{--bg:#070b10;--ac:#25D366;--ac2:#00e5c3;--vi:#7c5cff;--tx:#eef3f8;--mu:#8b9bb0;--gl:rgba(255,255,255,.06);--bd:rgba(255,255,255,.12);--red:#ff4d6d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;font-family:Cairo,system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--tx);min-height:100vh;padding-bottom:104px;
+background:radial-gradient(60% 40% at 90% -5%,rgba(37,211,102,.28),transparent 70%),radial-gradient(55% 40% at 0% 20%,rgba(124,92,255,.25),transparent 70%),radial-gradient(70% 40% at 50% 110%,rgba(0,229,195,.18),transparent 70%),var(--bg);background-attachment:fixed}
+header{position:sticky;top:0;z-index:5;padding:14px 18px;display:flex;align-items:center;gap:12px;background:rgba(7,11,16,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--bd)}
+header .logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;box-shadow:0 6px 24px rgba(37,211,102,.45)}
+header .logo svg{width:22px;height:22px}
+header b{font-size:22px;font-weight:900;background:linear-gradient(90deg,#fff,var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+header small{display:block;color:var(--mu);font-size:12px;font-weight:600;margin-top:-4px}
+main{padding:14px;max-width:640px;margin:0 auto;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(37,211,102,.5)}50%{box-shadow:0 0 0 12px rgba(37,211,102,0)}}
+@keyframes glow{0%,100%{text-shadow:0 0 18px rgba(37,211,102,.35)}50%{text-shadow:0 0 34px rgba(0,229,195,.8)}}
+.card{background:var(--gl);border:1px solid var(--bd);border-radius:22px;padding:16px;margin:12px 0;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 10px 40px rgba(0,0,0,.35);animation:fadeUp .5s ease both}
+.card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}.card:nth-child(4){animation-delay:.15s}.card:nth-child(5){animation-delay:.2s}
+.card h3{margin:0 0 8px;font-size:19px;font-weight:800}
+.muted{color:var(--mu);font-size:13.5px;line-height:1.7}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:16px;padding:12px 16px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#02150b;cursor:pointer;text-decoration:none;display:inline-block;text-align:center;box-shadow:0 8px 22px rgba(37,211,102,.32);transition:transform .15s,box-shadow .2s,filter .2s}
+button:active,.btn:active{transform:scale(.95)}
+button:hover,.btn:hover{filter:brightness(1.08)}
+button.sec{background:rgba(255,255,255,.09);color:var(--tx);box-shadow:none;border:1px solid var(--bd)}
+button.red{background:linear-gradient(135deg,#ff4d6d,#ff8a5c);color:#fff;box-shadow:0 8px 22px rgba(255,77,109,.28)}
+button.big,.btn.big{width:100%;font-size:19px;padding:18px;margin:10px 0;border-radius:20px}
+.dim{background:rgba(255,255,255,.08)!important;color:var(--mu)!important;box-shadow:none!important;border:1px dashed var(--bd)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .row>*{flex:1}
-label{display:block;margin:12px 0 4px;font-weight:600}
-input,textarea,select{font:inherit;width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;background:#fff}
-textarea{min-height:90px}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ccc;z-index:5}
-nav button{flex:1;background:none;color:#555;border-radius:0;padding:12px 2px;font-size:13px}
-nav button.on{color:#128C7E;font-weight:700;border-top:3px solid #128C7E}
-.banner{background:#fff3cd;border:2px solid #f0ad00;border-radius:12px;padding:12px;margin:10px 0}
-.ok{color:#2e7d32}.bad{color:#c62828}
-.days label{display:inline-block;margin:4px 8px 4px 0;font-weight:400}
-.days input{width:auto}
-.num{font-size:26px;direction:ltr;text-align:center;font-weight:700;margin:10px 0}
-.msg{white-space:pre-wrap;background:#f7f7f7;border-radius:8px;padding:8px;margin:6px 0}
-progress{width:100%}
+label{display:block;margin:14px 0 6px;font-weight:700;color:#cfe0f0}
+input,textarea,select{font:inherit;width:100%;padding:13px 14px;border:1px solid var(--bd);border-radius:14px;background:rgba(0,0,0,.35);color:var(--tx);outline:none;transition:border .2s,box-shadow .2s;color-scheme:dark}
+input:focus,textarea:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(37,211,102,.22)}
+::placeholder{color:#5d6d80}
+textarea{min-height:96px}
+nav{position:fixed;bottom:14px;left:14px;right:14px;max-width:520px;margin:0 auto;display:flex;padding:6px;border-radius:26px;background:rgba(14,20,28,.72);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--bd);box-shadow:0 14px 40px rgba(0,0,0,.55);z-index:6}
+nav button{flex:1;background:none;color:var(--mu);border-radius:20px;padding:8px 2px;font-size:11.5px;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700}
+nav button svg{width:23px;height:23px;transition:transform .25s}
+nav button.on{background:linear-gradient(135deg,rgba(37,211,102,.22),rgba(0,229,195,.14));color:var(--ac)}
+nav button.on svg{transform:translateY(-2px) scale(1.12)}
+.banner{background:linear-gradient(135deg,rgba(37,211,102,.2),rgba(124,92,255,.2));border:1px solid rgba(37,211,102,.55);border-radius:22px;padding:16px;margin:12px 0;animation:pulse 2.2s infinite,fadeUp .5s ease both}
+.ok{color:var(--ac)}.bad{color:var(--red)}
+.days label{display:inline-block;margin:5px 8px 5px 0;font-weight:600;padding:8px 12px;border:1px solid var(--bd);border-radius:12px;background:rgba(255,255,255,.05)}
+.days input{width:auto;margin-left:4px;accent-color:var(--ac)}
+input[type=checkbox]{width:auto;accent-color:var(--ac);transform:scale(1.2)}
+.num{font-size:34px;direction:ltr;text-align:center;font-weight:900;margin:14px 0;letter-spacing:1px;color:var(--ac);animation:glow 2.4s infinite}
+.msg{white-space:pre-wrap;background:rgba(0,0,0,.3);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin:8px 0;line-height:1.7}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(37,211,102,.16);color:var(--ac);font-size:12.5px;font-weight:700;margin:2px 0 2px 6px}
+.pill.v{background:rgba(124,92,255,.2);color:#b7a6ff}
+progress{width:100%;height:10px;border-radius:99px;overflow:hidden;appearance:none;-webkit-appearance:none;border:0;background:rgba(255,255,255,.1)}
+progress::-webkit-progress-bar{background:rgba(255,255,255,.1)}
+progress::-webkit-progress-value{background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:99px;transition:width .4s}
+progress::-moz-progress-bar{background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.empty{text-align:center;padding:26px 10px}
+.empty svg{width:56px;height:56px;opacity:.7;margin-bottom:8px}
 </style>
 </head>
 <body>
-<header id="hd">جدولة واتساب</header>
+<header id="hd"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#02150b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div><div><b>جدولة واتساب</b><small>رسائلك في وقتها</small></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <script>
@@ -161,12 +190,14 @@ document.addEventListener('visibilitychange', function () {
 });
 
 /* ---------- views ---------- */
-var TABS = [['home', 'الرئيسية'], ['edit', '+ جدولة'], ['lists', 'القوائم'], ['log', 'السجل'], ['settings', 'الإعدادات']];
+var ICONS = {"home": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/>", "edit": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v8M8 12h8\"/>", "lists": "<path d=\"M8 6h13M8 12h13M8 18h13\"/><circle cx=\"4\" cy=\"6\" r=\"1\"/><circle cx=\"4\" cy=\"12\" r=\"1\"/><circle cx=\"4\" cy=\"18\" r=\"1\"/>", "log": "<path d=\"M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z\"/>"};
+function ico(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>';}
+var TABS = [['home', 'الرئيسية'], ['edit', 'جدولة'], ['lists', 'القوائم'], ['log', 'السجل'], ['settings', 'الإعدادات']];
 function go(v, id) { view = v; if (v === 'edit') editId = id || null; render(); window.scrollTo(0, 0); }
 
 function render() {
   $('nav').innerHTML = TABS.map(function (t) {
-    return '<button class="' + (view === t[0] || (view === 'run' && t[0] === 'home') ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + t[1] + '</button>';
+    return '<button class="' + (view === t[0] || (view === 'run' && t[0] === 'home') ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + ico(t[0]) + t[1] + '</button>';
   }).join('');
   var f = { home: vHome, edit: vEdit, lists: vLists, log: vLog, settings: vSettings, run: vRun }[view];
   $('app').innerHTML = f();
@@ -186,10 +217,10 @@ function vHome() {
     h += '</div>';
   }
   h += '<div class="card muted">التطبيق ده مش بيبعت لوحده. وقت الجدولة بيطلع تنبيه، وانت بتضغط "افتح واتساب" وبعدين "إرسال" لكل رقم. لازم التطبيق يكون مفتوح (ولو في الخلفية) وقت الموعد.</div>';
-  if (!S.schedules.length) h += '<div class="card">لا توجد جدولات. اضغط "+ جدولة".</div>';
+  if (!S.schedules.length) h += '<div class="card empty"><svg viewBox="0 0 24 24" fill="none" stroke="#25D366" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><h3>لا توجد جدولات بعد</h3><div class="muted">اضغط "جدولة" تحت وابدأ أول رسالة.</div><button class="big" onclick="go(\'edit\')">+ جدولة جديدة</button></div>';
   S.schedules.slice().sort(function (a, b) { return (a.nextRun || 9e15) - (b.nextRun || 9e15); }).forEach(function (s) {
     h += '<div class="card"><h3>' + esc(s.name) + '</h3><div class="msg">' + esc(s.message.slice(0, 120)) + '</div>' +
-      '<div class="muted">' + s.numbers.length + ' رقم - ' + describe(s) + '</div>' +
+      '<div><span class="pill">' + s.numbers.length + ' رقم</span><span class="pill v">' + describe(s) + '</span></div>' +
       '<div class="muted">' + (s.enabled && s.nextRun ? 'القادم: ' + fmt(s.nextRun) : 'متوقفة / انتهت') + '</div>' +
       '<div class="row"><button onclick="startRunNow(\'' + s.id + '\')">ابدأ الآن</button>' +
       '<button class="sec" onclick="toggle(\'' + s.id + '\')">' + (s.enabled && s.nextRun ? 'إيقاف' : 'تفعيل') + '</button>' +
@@ -315,9 +346,9 @@ function vRun() {
   return '<div class="card"><h3>' + esc(r.name) + '</h3><progress max="' + r.numbers.length + '" value="' + r.idx + '"></progress>' +
     '<div class="muted">الرقم ' + (r.idx + 1) + ' من ' + r.numbers.length + '</div>' +
     '<div class="num">+' + esc(n) + '</div><div class="msg">' + esc(r.message) + '</div>' +
-    '<a class="btn big" style="display:block;' + (opened ? 'background:#999' : '') + '" href="' + url + '" target="_blank" rel="noopener" onclick="opened=true;setTimeout(render,300)">١) افتح واتساب (الرسالة جاهزة)</a>' +
+    '<a class="btn big ' + (opened ? 'dim' : '') + '" style="display:block" href="' + url + '" target="_blank" rel="noopener" onclick="opened=true;setTimeout(render,300)">١) افتح واتساب (الرسالة جاهزة)</a>' +
     '<div class="muted">في واتساب اضغط زر الإرسال الأخضر، وارجع للتطبيق.</div>' +
-    '<button class="big" style="' + (opened ? '' : 'background:#999') + '" onclick="nextNum(true)">٢) تم الإرسال، التالي ←</button>' +
+    '<button class="big ' + (opened ? '' : 'dim') + '" onclick="nextNum(true)">٢) تم الإرسال، التالي ←</button>' +
     '<div class="row"><button class="sec" onclick="nextNum(false)">تخطي الرقم</button><button class="sec" onclick="go(\'home\')">إيقاف مؤقت</button><button class="red" onclick="dropRun(\'' + r.id + '\')">إلغاء الطابور</button></div></div>';
 }
 function nextNum(ok) {
