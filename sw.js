@@ -1,4 +1,4 @@
-const CACHE = 'wasched-v2';
+const CACHE = 'wasched-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -9,7 +9,10 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).catch(() => caches.match('./index.html')))
+    caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(res => {
+      if (/fonts\.(googleapis|gstatic)\.com/.test(e.request.url)) { const c = res.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); }
+      return res;
+    }).catch(() => caches.match('./index.html')))
   );
 });
 self.addEventListener('notificationclick', e => {
