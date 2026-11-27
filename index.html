@@ -62,6 +62,26 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,var(--ac),var(
 progress::-moz-progress-bar{background:linear-gradient(90deg,var(--ac),var(--ac2))}
 .empty{text-align:center;padding:26px 10px}
 .empty svg{width:56px;height:56px;opacity:.7;margin-bottom:8px}
+.btn.call{background:linear-gradient(135deg,#4facfe,#7c5cff);color:#fff;box-shadow:0 8px 22px rgba(124,92,255,.35)}
+.seg{display:flex;gap:6px;padding:5px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid var(--bd);margin:4px 0 8px}
+.seg button{flex:1;background:none;color:var(--mu);box-shadow:none;padding:9px 4px;font-size:13.5px;border-radius:14px}
+.seg button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#02150b}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{padding:8px 13px;border-radius:99px;border:1px solid var(--bd);background:rgba(255,255,255,.06);font-weight:700;font-size:14px;cursor:pointer;transition:all .15s}
+.chip.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#02150b;border-color:transparent;transform:scale(1.04)}
+nav button{font-size:10.5px!important}
+nav button svg{width:22px!important;height:22px!important}
+#dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 12px}
+@media(min-width:860px){
+ body{padding-bottom:110px}
+ header{padding:16px max(24px,calc((100vw - 1120px)/2))}
+ main{max-width:1120px}
+ .v-home,.v-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:0 18px;align-items:start}
+ .v-home>.banner,.v-docs>.seg,.v-docs>input,.v-docs>h3,.v-docs>#dl,.v-docs>.row{grid-column:1/-1}
+ .v-edit,.v-lists,.v-log,.v-settings,.v-run{max-width:680px}
+ nav{max-width:640px}
+ .card:hover{border-color:rgba(37,211,102,.4);transform:translateY(-2px);transition:all .2s}
+}
 </style>
 </head>
 <body>
@@ -72,6 +92,7 @@ progress::-moz-progress-bar{background:linear-gradient(90deg,var(--ac),var(--ac2
 'use strict';
 var KEY = 'wasched.v1';
 var S = load();
+S.docs = S.docs || [];
 var view = 'home', editId = null, runId = null, opened = false;
 var DAYS = [['6','السبت'],['0','الأحد'],['1','الاثنين'],['2','الثلاثاء'],['3','الأربعاء'],['4','الخميس'],['5','الجمعة']];
 
@@ -190,16 +211,17 @@ document.addEventListener('visibilitychange', function () {
 });
 
 /* ---------- views ---------- */
-var ICONS = {"home": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/>", "edit": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v8M8 12h8\"/>", "lists": "<path d=\"M8 6h13M8 12h13M8 18h13\"/><circle cx=\"4\" cy=\"6\" r=\"1\"/><circle cx=\"4\" cy=\"12\" r=\"1\"/><circle cx=\"4\" cy=\"18\" r=\"1\"/>", "log": "<path d=\"M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z\"/>"};
+var ICONS = {"docs": "<path d='M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3'/><path d='M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4'/><circle cx='20' cy='10' r='2'/>", "home": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/>", "edit": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v8M8 12h8\"/>", "lists": "<path d=\"M8 6h13M8 12h13M8 18h13\"/><circle cx=\"4\" cy=\"6\" r=\"1\"/><circle cx=\"4\" cy=\"12\" r=\"1\"/><circle cx=\"4\" cy=\"18\" r=\"1\"/>", "log": "<path d=\"M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z\"/>"};
 function ico(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>';}
-var TABS = [['home', 'الرئيسية'], ['edit', 'جدولة'], ['lists', 'القوائم'], ['log', 'السجل'], ['settings', 'الإعدادات']];
+var TABS = [['home', 'الرئيسية'], ['docs', 'الأطباء'], ['edit', 'جدولة'], ['lists', 'القوائم'], ['log', 'السجل'], ['settings', 'الإعدادات']];
 function go(v, id) { view = v; if (v === 'edit') editId = id || null; render(); window.scrollTo(0, 0); }
 
 function render() {
   $('nav').innerHTML = TABS.map(function (t) {
     return '<button class="' + (view === t[0] || (view === 'run' && t[0] === 'home') ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + ico(t[0]) + t[1] + '</button>';
   }).join('');
-  var f = { home: vHome, edit: vEdit, lists: vLists, log: vLog, settings: vSettings, run: vRun }[view];
+  var f = { home: vHome, docs: vDocs, edit: vEdit, lists: vLists, log: vLog, settings: vSettings, run: vRun }[view];
+  $('app').className = 'v-' + view;
   $('app').innerHTML = f();
   if (view === 'edit') editInit();
 }
@@ -216,6 +238,8 @@ function vHome() {
     });
     h += '</div>';
   }
+  var tdl = todayList().length;
+  h += '<div class="card" onclick="go(\'docs\')" style="cursor:pointer"><h3>قائمة الاتصال النهارده</h3><div class="muted">' + (S.docs.length ? tdl + ' دكتور متبقي للاتصال' : 'ضيف أطباءك وابدأ تنظيم مكالماتك') + '</div></div>';
   h += '<div class="card muted">التطبيق ده مش بيبعت لوحده. وقت الجدولة بيطلع تنبيه، وانت بتضغط "افتح واتساب" وبعدين "إرسال" لكل رقم. لازم التطبيق يكون مفتوح (ولو في الخلفية) وقت الموعد.</div>';
   if (!S.schedules.length) h += '<div class="card empty"><svg viewBox="0 0 24 24" fill="none" stroke="#25D366" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><h3>لا توجد جدولات بعد</h3><div class="muted">اضغط "جدولة" تحت وابدأ أول رسالة.</div><button class="big" onclick="go(\'edit\')">+ جدولة جديدة</button></div>';
   S.schedules.slice().sort(function (a, b) { return (a.nextRun || 9e15) - (b.nextRun || 9e15); }).forEach(function (s) {
@@ -391,10 +415,140 @@ function importData(inp) {
       var d = JSON.parse(rd.result);
       if (!d || !Array.isArray(d.schedules) || !Array.isArray(d.lists)) throw 0;
       if (!confirm('هيتم استبدال البيانات الحالية. متأكد؟')) return;
-      S = Object.assign({ cc: '20', runs: [], log: [], keepAwake: false }, d); save(); render(); alert('تم الاستيراد');
+      S = Object.assign({ cc: '20', runs: [], log: [], keepAwake: false, docs: [] }, d); save(); render(); alert('تم الاستيراد');
     } catch (e) { alert('الملف غير صالح'); }
   };
   rd.readAsText(f);
+}
+
+/* ---------- doctors / calls ---------- */
+var docTab = 'today', logDoc = null, logRes = '', logFU, editDoc = null, docQ = '', impPreview = null;
+var RES = [['ok', 'رد وتكلمنا'], ['interested', 'مهتم'], ['visit', 'طلب زيارة / عينات'], ['busy', 'مشغول، كلمه تاني'], ['noans', 'ما ردّش'], ['no', 'مش مهتم'], ['wrong', 'رقم غلط']];
+function resLabel(k) { var r = RES.find(function (x) { return x[0] === k; }); return r ? r[1] : ''; }
+function dayKey(t) { var d = new Date(t - 6 * 3600000); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function keyPlus(n) { var d = new Date(Date.now() - 6 * 3600000); d.setDate(d.getDate() + n); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function keyStr(k) { return Math.floor(k / 100) % 100 + '/' + (k % 100); }
+function keyFromInput(v) { return v ? parseInt(v.replace(/-/g, ''), 10) : 0; }
+function calledToday(d) { return d.last && dayKey(d.last) === dayKey(Date.now()); }
+function docPhone(d) { return normalize(d.phone || ''); }
+function ico2(p) { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-left:6px">' + p + '</svg>'; }
+var I_CALL = '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>';
+var I_WA = '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/>';
+function todayList() {
+  var t = dayKey(Date.now());
+  var l = S.docs.filter(function (d) {
+    if (calledToday(d)) return false;
+    if (d.fu && d.fu > t) return false;
+    if ((d.state === 'no' || d.state === 'wrong') && !(d.fu && d.fu <= t)) return false;
+    return true;
+  });
+  l.sort(function (a, b) {
+    var da = a.fu && a.fu <= t ? 0 : 1, db = b.fu && b.fu <= t ? 0 : 1;
+    if (da !== db) return da - db;
+    if ((b.prio || 2) !== (a.prio || 2)) return (b.prio || 2) - (a.prio || 2);
+    return (a.last || 0) - (b.last || 0);
+  });
+  return l;
+}
+function docCard(d) {
+  var t = dayKey(Date.now()), ph = docPhone(d);
+  var h = '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h3>' + esc(d.name) + '</h3><span class="muted">' + '★'.repeat(d.prio || 2) + '</span></div>';
+  h += '<div>' + (d.spec ? '<span class="pill v">' + esc(d.spec) + '</span>' : '') + (d.fu && d.fu <= t ? '<span class="pill" style="background:rgba(255,77,109,.2);color:#ff8fa3">متابعة مستحقة ' + keyStr(d.fu) + '</span>' : (d.fu ? '<span class="pill">متابعة ' + keyStr(d.fu) + '</span>' : '')) +
+    (d.state ? '<span class="pill" style="background:rgba(255,255,255,.1);color:#cfe0f0">' + resLabel(d.state) + '</span>' : '') + '</div>';
+  h += '<div class="muted" dir="ltr" style="text-align:right">' + esc(d.phone || '') + '</div>';
+  if (d.notes) h += '<div class="msg">' + esc(d.notes) + '</div>';
+  h += '<div class="muted">' + (d.last ? 'آخر مكالمة: ' + fmtShort(d.last) + (d.calls[0] && d.calls[0].note ? ' - ' + esc(d.calls[0].note) : '') : 'لم يتم الاتصال بعد') + '</div>';
+  h += '<div class="row"><a class="btn call" href="tel:+' + ph + '">' + ico2(I_CALL) + 'اتصال</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/' + ph + '">' + ico2(I_WA) + 'واتساب</a></div>';
+  h += '<div class="row"><button class="sec" onclick="openLog(\'' + d.id + '\')">سجّل نتيجة المكالمة</button><button class="sec" onclick="editDoctor(\'' + d.id + '\')">تعديل</button></div>';
+  if (logDoc === d.id) h += logPanel();
+  return h + '</div>';
+}
+function logPanel() {
+  return '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)"><b>نتيجة المكالمة</b><div class="chips">' +
+    RES.map(function (r) { return '<span class="chip ' + (logRes === r[0] ? 'on' : '') + '" onclick="pickRes(\'' + r[0] + '\')">' + r[1] + '</span>'; }).join('') + '</div>' +
+    '<label>ملاحظة</label><textarea id="lg_note" placeholder="اتفقنا على إيه؟"></textarea>' +
+    '<label>متابعة</label><div class="chips">' + [['بدون', 0], ['بكرة', 1], ['بعد 3 أيام', 3], ['بعد أسبوع', 7], ['بعد أسبوعين', 14]].map(function (x) { return '<span class="chip ' + (logFU === (x[1] ? keyPlus(x[1]) : 0) ? 'on' : '') + '" onclick="setFU(' + x[1] + ')">' + x[0] + '</span>'; }).join('') + '</div>' +
+    '<input type="date" id="lg_fu" onchange="logFU=keyFromInput(this.value);refreshChips()" style="margin-top:8px">' +
+    '<div class="row"><button onclick="saveLog()">حفظ</button><button class="sec" onclick="logDoc=null;render()">إلغاء</button></div></div>';
+}
+function openLog(id) { logDoc = id; logRes = ''; logFU = undefined; render(); }
+function pickRes(r) { var n = $('lg_note') ? $('lg_note').value : ''; logRes = r; if ((r === 'noans' || r === 'busy') && logFU === undefined) logFU = keyPlus(1); render(); if ($('lg_note')) $('lg_note').value = n; }
+function setFU(n) { var nt = $('lg_note').value; logFU = n ? keyPlus(n) : 0; render(); $('lg_note').value = nt; }
+function refreshChips() {}
+function saveLog() {
+  var d = S.docs.find(function (x) { return x.id === logDoc; }); if (!d) return;
+  if (!logRes) return alert('اختار نتيجة المكالمة');
+  d.calls.unshift({ t: Date.now(), res: logRes, note: $('lg_note').value.trim() });
+  d.last = Date.now(); d.state = logRes; d.fu = logFU || 0;
+  logDoc = null; save(); render();
+}
+function vDocs() {
+  var tabs = [['today', 'النهارده'], ['all', 'كل الأطباء'], ['add', editDoc ? 'تعديل' : '+ إضافة'], ['import', 'استيراد']];
+  var h = '<div class="seg">' + tabs.map(function (x) { return '<button class="' + (docTab === x[0] ? 'on' : '') + '" onclick="docTab=\'' + x[0] + '\';if(x!==\'add\')editDoc=null;render()">' + x[1] + '</button>'; }).join('') + '</div>';
+  if (docTab === 'today') {
+    var tl = todayList(), done = S.docs.filter(calledToday);
+    h += '<div class="card"><h3>قائمة الاتصال النهارده</h3><div class="muted">تمّ الاتصال بـ ' + done.length + ' - متبقي ' + tl.length + '</div><progress max="' + Math.max(1, done.length + tl.length) + '" value="' + done.length + '"></progress><div class="muted">اليوم بيتحسب من 6 الصبح للـ 6 الصبح، فشيفتك (6م - 2ص) كله يوم واحد.</div></div>';
+    if (!S.docs.length) h += '<div class="card empty"><h3>مفيش أطباء لسه</h3><div class="muted">ضيف دكتور أو استورد قايمة.</div></div>';
+    else if (!tl.length) h += '<div class="card empty"><h3>خلصت قائمة النهارده ✓</h3></div>';
+    tl.forEach(function (d) { h += docCard(d); });
+    if (done.length) { h += '<h3 style="margin:18px 4px 4px">اتّصلت بيهم النهارده</h3>'; done.forEach(function (d) { h += '<div class="card"><b>' + esc(d.name) + '</b> <span class="pill">' + resLabel(d.state) + '</span><div class="muted">' + fmtShort(d.last) + (d.calls[0] && d.calls[0].note ? ' - ' + esc(d.calls[0].note) : '') + '</div>' + (logDoc === d.id ? logPanel() : '<div class="row"><button class="sec" onclick="openLog(\'' + d.id + '\')">تعديل النتيجة / مكالمة تانية</button></div>') + '</div>'; }); }
+  } else if (docTab === 'all') {
+    h += '<input id="dq" placeholder="ابحث بالاسم أو الرقم أو التخصص" value="' + esc(docQ) + '" oninput="docQ=this.value;$(\'dl\').innerHTML=allDocsHtml()"><div id="dl">' + allDocsHtml() + '</div>' +
+      '<div class="row"><button class="sec" onclick="exportCSV()">تصدير الأطباء CSV</button></div>';
+  } else if (docTab === 'add') {
+    var d = S.docs.find(function (x) { return x.id === editDoc; }) || { name: '', phone: '', spec: '', notes: '', prio: 2 };
+    h += '<div class="card"><h3>' + (editDoc ? 'تعديل دكتور' : 'دكتور جديد') + '</h3><label>الاسم</label><input id="d_name" value="' + esc(d.name) + '"><label>الرقم</label><input id="d_phone" dir="ltr" inputmode="tel" value="' + esc(d.phone) + '"><label>التخصص</label><input id="d_spec" value="' + esc(d.spec) + '"><label>ملاحظات</label><textarea id="d_notes">' + esc(d.notes) + '</textarea><label>الأولوية</label><select id="d_prio"><option value="3"' + (d.prio === 3 ? ' selected' : '') + '>عالية</option><option value="2"' + (d.prio === 2 ? ' selected' : '') + '>عادية</option><option value="1"' + (d.prio === 1 ? ' selected' : '') + '>منخفضة</option></select>' +
+      '<div class="row"><button onclick="saveDoctor()">حفظ</button>' + (editDoc ? '<button class="red" onclick="delDoctor()">حذف</button>' : '') + '<button class="sec" onclick="editDoc=null;docTab=\'today\';render()">إلغاء</button></div></div>';
+  } else {
+    h += '<div class="card"><h3>استيراد بالنسخ واللصق</h3><div class="muted">سطر لكل دكتور: الاسم، الرقم، التخصص، ملاحظات (الفاصل فاصلة أو tab أو |). الترتيب مش مهم للرقم، بيتعرف لوحده.</div><textarea id="imp_txt" style="min-height:160px" placeholder="د. أحمد علي، 01012345678، باطنة، يحب الزيارة بعد 8م">' + '</textarea>' +
+      '<div class="row"><button onclick="previewImport()">معاينة</button></div><div id="imp_prev"></div></div>';
+  }
+  return h;
+}
+function allDocsHtml() {
+  var q = docQ.trim().toLowerCase();
+  var l = S.docs.filter(function (d) { return !q || (d.name + ' ' + d.phone + ' ' + d.spec).toLowerCase().indexOf(q) >= 0; });
+  if (!l.length) return '<div class="card empty muted">لا توجد نتائج</div>';
+  return l.map(function (d) { return '<div class="card" onclick="editDoctor(\'' + d.id + '\')"><b>' + esc(d.name) + '</b> ' + (d.spec ? '<span class="pill v">' + esc(d.spec) + '</span>' : '') + '<div class="muted" dir="ltr" style="text-align:right">' + esc(d.phone) + '</div>' + (d.last ? '<div class="muted">آخر مكالمة ' + fmtShort(d.last) + ' - ' + resLabel(d.state) + '</div>' : '') + '</div>'; }).join('');
+}
+function editDoctor(id) { editDoc = id; docTab = 'add'; view = 'docs'; render(); window.scrollTo(0, 0); }
+function saveDoctor() {
+  var n = $('d_name').value.trim(), p = $('d_phone').value.trim();
+  if (!n) return alert('اكتب اسم الدكتور');
+  if (normalize(p).length < 7) return alert('اكتب رقم صحيح');
+  var d = S.docs.find(function (x) { return x.id === editDoc; });
+  if (!d) { d = { id: uid(), calls: [], last: 0, state: '', fu: 0 }; S.docs.push(d); }
+  d.name = n; d.phone = p; d.spec = $('d_spec').value.trim(); d.notes = $('d_notes').value.trim(); d.prio = +$('d_prio').value;
+  editDoc = null; docTab = 'today'; save(); render();
+}
+function delDoctor() { if (confirm('حذف الدكتور وسجل مكالماته؟')) { S.docs = S.docs.filter(function (x) { return x.id !== editDoc; }); editDoc = null; docTab = 'all'; save(); render(); } }
+function parseDocs(text) {
+  var out = [];
+  text.split(/\n+/).forEach(function (line) {
+    line = line.trim(); if (!line) return;
+    var parts = line.split(/[\t|;,،؛]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var pi = parts.findIndex(function (x) { return normalize(x).length >= 7 && /^[\d\s+()\-٠-٩]+$/.test(x); });
+    if (pi < 0) return;
+    var phone = parts.splice(pi, 1)[0];
+    out.push({ name: parts[0] || 'بدون اسم', phone: phone, spec: parts[1] || '', notes: parts.slice(2).join(' - ') });
+  });
+  return out;
+}
+function previewImport() {
+  var l = parseDocs($('imp_txt').value); impPreview = l;
+  var have = {}; S.docs.forEach(function (d) { have[docPhone(d)] = 1; });
+  var fresh = l.filter(function (d) { return !have[normalize(d.phone)]; });
+  $('imp_prev').innerHTML = '<div class="muted">تم التعرف على ' + l.length + ' سطر، منهم ' + fresh.length + ' جديد (الباقي مكرر).</div>' + fresh.slice(0, 8).map(function (d) { return '<div class="msg">' + esc(d.name) + ' - <span dir="ltr">' + esc(d.phone) + '</span> ' + esc(d.spec) + '</div>'; }).join('') + (fresh.length ? '<button class="big" onclick="doImport()">استيراد ' + fresh.length + ' دكتور</button>' : '');
+}
+function doImport() {
+  var have = {}; S.docs.forEach(function (d) { have[docPhone(d)] = 1; }); var n = 0;
+  (impPreview || []).forEach(function (x) { if (have[normalize(x.phone)]) return; have[normalize(x.phone)] = 1; S.docs.push({ id: uid(), name: x.name, phone: x.phone, spec: x.spec, notes: x.notes, prio: 2, calls: [], last: 0, state: '', fu: 0 }); n++; });
+  save(); docTab = 'today'; render(); alert('تم استيراد ' + n + ' دكتور');
+}
+function exportCSV() {
+  var rows = [['الاسم', 'الرقم', 'التخصص', 'ملاحظات', 'آخر مكالمة', 'آخر نتيجة', 'متابعة']].concat(S.docs.map(function (d) { return [d.name, d.phone, d.spec, d.notes, d.last ? new Date(d.last).toLocaleString('en-GB') : '', resLabel(d.state), d.fu ? keyStr(d.fu) : '']; }));
+  var csv = '\ufeff' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'doctors.csv'; document.body.appendChild(a); a.click(); a.remove();
 }
 
 /* ---------- boot ---------- */
