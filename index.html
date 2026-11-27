@@ -264,46 +264,73 @@ document.addEventListener('visibilitychange', function () {
 /* ---------- views ---------- */
 var ICONS = {"docs": "<path d='M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3'/><path d='M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4'/><circle cx='20' cy='10' r='2'/>", "home": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/>", "edit": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v8M8 12h8\"/>", "lists": "<path d=\"M8 6h13M8 12h13M8 18h13\"/><circle cx=\"4\" cy=\"6\" r=\"1\"/><circle cx=\"4\" cy=\"12\" r=\"1\"/><circle cx=\"4\" cy=\"18\" r=\"1\"/>", "log": "<path d=\"M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z\"/>"};
 function ico(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>';}
-var TABS = [['home', 'الرئيسية'], ['docs', 'الأطباء'], ['edit', 'جدولة'], ['lists', 'القوائم'], ['log', 'السجل'], ['settings', 'الإعدادات']];
-function go(v, id) { view = v; if (v === 'edit') editId = id || null; render(); window.scrollTo(0, 0); }
+var TABS = [['home', 'النهارده'], ['docs', 'الأطباء'], ['more', 'المزيد']];
+var SUBV = ['sched', 'lists', 'log', 'settings', 'edit'];
+function go(v, id) { view = v; if (v === 'docs') { docTab = 'all'; editDoc = null; } if (v === 'edit') editId = id || null; render(); window.scrollTo(0, 0); }
 
 function render() {
   $('nav').innerHTML = TABS.map(function (t) {
-    return '<button class="' + (view === t[0] || (view === 'run' && t[0] === 'home') ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + ico(t[0]) + t[1] + '</button>';
+    var on = t[0] === 'home' ? (view === 'home' || view === 'run') : t[0] === 'docs' ? view === 'docs' : (view !== 'home' && view !== 'run' && view !== 'docs');
+    return '<button class="' + (on ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + ico(t[0] === 'more' ? 'settings' : t[0]) + t[1] + '</button>';
   }).join('');
-  var f = { home: vHome, docs: vDocs, edit: vEdit, lists: vLists, log: vLog, settings: vSettings, run: vRun }[view];
+  var f = { home: vHome, docs: vDocs, edit: vEdit, lists: vLists, log: vLog, settings: vSettings, run: vRun, more: vMore, sched: vSched }[view];
   $('app').className = 'v-' + view;
-  $('app').innerHTML = f();
+  var back = SUBV.indexOf(view) >= 0 ? '<button class="sec" style="margin:6px 0" onclick="go(\'' + (view === 'edit' ? 'home' : 'more') + '\')">→ رجوع</button>' : '';
+  $('app').innerHTML = back + f();
   if (view === 'edit') editInit();
 }
 
-function vHome() {
-  var h = '';
-  if (S.runs.length) {
-    h += '<div class="banner"><b>طوابير جاهزة للإرسال</b>';
-    S.runs.forEach(function (r) {
-      h += '<div class="row"><div style="flex:3"><b>' + esc(r.name) + '</b>' + (r.late ? ' <span class="bad">(فاتت)</span>' : '') +
-        '<div class="muted">' + (r.numbers.length - r.idx) + ' رقم متبقي من ' + r.numbers.length + ' - ' + fmtShort(r.due) + '</div></div>' +
-        '<button onclick="openRun(\'' + r.id + '\')">ابدأ</button>' +
-        '<button class="sec" onclick="dropRun(\'' + r.id + '\')">حذف</button></div>';
-    });
-    h += '</div>';
-  }
-  var tdl = todayList().length;
-  h += '<div class="card" onclick="go(\'docs\')" style="cursor:pointer"><h3>قائمة الاتصال النهارده</h3><div class="muted">' + (S.docs.length ? tdl + ' دكتور متبقي للاتصال' : 'ضيف أطباءك وابدأ تنظيم مكالماتك') + '</div></div>';
-  h += '<div class="card muted">التطبيق ده مش بيبعت لوحده. وقت الجدولة بيطلع تنبيه، وانت بتضغط "افتح واتساب" وبعدين "إرسال" لكل رقم. لازم التطبيق يكون مفتوح (ولو في الخلفية) وقت الموعد.</div>';
-  if (!S.schedules.length) h += '<div class="card empty"><svg viewBox="0 0 24 24" fill="none" stroke="#25D366" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><h3>لا توجد جدولات بعد</h3><div class="muted">اضغط "جدولة" تحت وابدأ أول رسالة.</div><button class="big" onclick="go(\'edit\')">+ جدولة جديدة</button></div>';
+function vMore() {
+  var act = S.schedules.filter(function (x) { return x.enabled && x.nextRun; }).length;
+  function row(v, t, sub) { return '<div class="card" onclick="go(\'' + v + '\')" style="cursor:pointer"><h3>' + t + '</h3><div class="muted">' + sub + '</div></div>'; }
+  return '<h3 style="margin:8px 4px">المزيد</h3>' +
+    row('sched', '📅 رسايلي المجدولة', act ? act + ' جدولة شغالة' : 'مفيش جدولات لسه') +
+    row('lists', '👥 قوايم الأرقام', 'احفظ مجموعة أرقام وابعتلها مرة واحدة') +
+    row('log', '🧾 سجل الإرسال', 'اللي اتبعت قبل كده') +
+    '<div class="card" onclick="docTab=\'import\';editDoc=null;view=\'docs\';render()" style="cursor:pointer"><h3>📥 استيراد أطباء</h3><div class="muted">الصق قايمة أطباء مرة واحدة</div></div>' +
+    row('settings', '⚙️ الحساب والإعدادات', 'جوجل، الشكل، الإشعارات، نسخة احتياطية');
+}
+
+function vSched() {
+  var h = '<button class="big" onclick="go(\'edit\')">+ رسالة مجدولة جديدة</button>';
+  if (!S.schedules.length) h += '<div class="card empty muted">مفيش جدولات لسه.</div>';
   S.schedules.slice().sort(function (a, b) { return (a.nextRun || 9e15) - (b.nextRun || 9e15); }).forEach(function (s) {
     h += '<div class="card"><h3>' + esc(s.name) + '</h3><div class="msg">' + esc(s.message.slice(0, 120)) + '</div>' +
-      '<div><span class="pill">' + s.numbers.length + ' رقم</span><span class="pill v">' + describe(s) + '</span>' + (s.remMin ? '<span class="pill">🔔 تذكير قبلها ' + s.remMin + ' د</span>' : '') + '</div>' +
+      '<div><span class="pill">' + s.numbers.length + ' رقم</span><span class="pill v">' + describe(s) + '</span>' + (s.remMin ? '<span class="pill">🔔 قبلها ' + s.remMin + ' د</span>' : '') + '</div>' +
       '<div class="muted">' + (s.enabled && s.nextRun ? 'القادم: ' + fmt(s.nextRun) : 'متوقفة / انتهت') + '</div>' +
-      '<div class="row"><button onclick="startRunNow(\'' + s.id + '\')">ابدأ الآن</button>' +
+      '<div class="row"><button onclick="startRunNow(\'' + s.id + '\')">ابعت الآن</button>' +
       '<button class="sec" onclick="toggle(\'' + s.id + '\')">' + (s.enabled && s.nextRun ? 'إيقاف' : 'تفعيل') + '</button>' +
       '<button class="sec" onclick="go(\'edit\',\'' + s.id + '\')">تعديل</button>' +
       '<button class="red" onclick="delSched(\'' + s.id + '\')">حذف</button></div></div>';
   });
   return h;
 }
+
+function vHome() {
+  var h = '';
+  if (S.runs.length) {
+    h += '<div class="banner"><b>رسايل جاهزة للإرسال</b>';
+    S.runs.forEach(function (r) {
+      h += '<div class="row"><div style="flex:3"><b>' + esc(r.name) + '</b>' + (r.late ? ' <span class="bad">(فاتت)</span>' : '') +
+        '<div class="muted">' + (r.numbers.length - r.idx) + ' رقم متبقي من ' + r.numbers.length + '</div></div>' +
+        '<button onclick="openRun(\'' + r.id + '\')">ابدأ</button>' +
+        '<button class="sec" onclick="dropRun(\'' + r.id + '\')">حذف</button></div>';
+    });
+    h += '</div>';
+  }
+  h += '<button class="big" onclick="go(\'edit\')">✉️ ابعت رسالة واتساب مجدولة</button>';
+  var act = S.schedules.filter(function (x) { return x.enabled && x.nextRun; }).sort(function (a, b) { return a.nextRun - b.nextRun; });
+  if (act.length) h += '<div class="muted" style="margin:0 4px 6px" onclick="go(\'sched\')">الجاي: ' + esc(act[0].name) + ' - ' + fmt(act[0].nextRun) + ' (' + act.length + ' جدولة) ›</div>';
+  var tl = todayList(), done = S.docs.filter(calledToday);
+  h += '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 4px 4px"><h3 style="margin:0">مكالمات النهارده</h3><button class="sec" style="padding:8px 14px" onclick="docTab=\'add\';editDoc=null;view=\'docs\';render()">+ دكتور</button></div>';
+  if (S.docs.length) h += '<div class="muted" style="margin:0 4px">اتصلت بـ ' + done.length + ' - فاضل ' + tl.length + '</div><progress max="' + Math.max(1, done.length + tl.length) + '" value="' + done.length + '"></progress>';
+  if (!S.docs.length) h += '<div class="card empty"><h3>مفيش أطباء لسه</h3><div class="muted">دوس "+ دكتور" وضيف الاسم والرقم بس.</div></div>';
+  else if (!tl.length) h += '<div class="card empty"><h3>خلصت مكالمات النهارده ✓</h3></div>';
+  tl.forEach(function (d) { h += docCard(d); });
+  if (done.length) { h += '<h3 style="margin:18px 4px 4px">اتصلت بيهم النهارده</h3>'; done.forEach(function (d) { h += '<div class="card"><b>' + esc(d.name) + '</b> <span class="pill">' + resLabel(d.state) + '</span>' + (logDoc === d.id ? logPanel() : '<div class="row"><button class="sec" onclick="openLog(\'' + d.id + '\')">غيّر النتيجة</button></div>') + '</div>'; }); }
+  return h;
+}
+
 function toggle(id) {
   var s = S.schedules.find(function (x) { return x.id === id; });
   if (s.enabled && s.nextRun) { s.enabled = false; }
@@ -321,19 +348,21 @@ function pad(n) { return String(n).padStart(2, '0'); }
 function toLocalInput(t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function vEdit() {
   var s = S.schedules.find(function (x) { return x.id === editId; }) || { name: '', message: '', numbers: [], type: 'once', startAt: Date.now() + 600000, intervalMin: 60, hour: 9, minute: 0, days: [] };
-  return '<div class="card"><h3>' + (editId ? 'تعديل الجدولة' : 'جدولة جديدة') + '</h3>' +
-    '<label>الاسم</label><input id="f_name" value="' + esc(s.name) + '" placeholder="مثال: تذكير الحصة">' +
-    '<label>نص الرسالة</label><textarea id="f_msg" placeholder="اكتب الرسالة">' + esc(s.message) + '</textarea>' +
-    '<label>الأرقام <span class="cnt" id="f_cnt"></span></label><div class="tip">تبعت لأكتر من رقم مرة واحدة: اكتب كل رقم في سطر، أو اضغط "أضف من قائمة" أو "كل الأطباء". هيطلعلك طابور بكل الأرقام وتبعت واحد ورا التاني.</div><textarea id="f_nums" dir="ltr" oninput="cntNums()" placeholder="01012345678&#10;+201112223334">' + esc(s.numbers.join('\n')) + '</textarea>' +
+  return '<div class="card"><h3>' + (editId ? 'تعديل الجدولة' : 'رسالة جديدة') + '</h3>' +
+    '<label>الرسالة</label><textarea id="f_msg" placeholder="اكتب الرسالة">' + esc(s.message) + '</textarea>' +
+    '<label>الأرقام <span class="cnt" id="f_cnt"></span></label><div class="tip">تبعت لأكتر من رقم؟ اكتب كل رقم في سطر. هتبعتلهم واحد ورا التاني.</div><textarea id="f_nums" dir="ltr" oninput="cntNums()" placeholder="01012345678&#10;+201112223334">' + esc(s.numbers.join('\n')) + '</textarea>' +
+    '<div class="row"><button class="sec" onclick="addDocs()">كل الأطباء (' + S.docs.length + ')</button></div>' +
+    '<div id="g_start"><label id="l_start">امتى؟</label><input type="datetime-local" id="f_start" value="' + toLocalInput(s.startAt) + '"></div>' +
+    '<button class="sec" id="adv_btn" style="margin:8px 0" onclick="$(\'f_adv\').style.display=\'block\';this.remove()">+ خيارات تانية (تكرار، تذكير، اسم)</button>' +
+    '<div id="f_adv" style="display:' + ((editId && (s.type !== 'once' || s.remMin === 0)) ? 'block' : 'none') + '"><label>الاسم</label><input id="f_name" value="' + esc(s.name) + '" placeholder="مثال: تذكير الحصة">' +
     '<div class="row"><select id="f_list"><option value="">إضافة من قائمة...</option>' + S.lists.map(function (l, i) { return '<option value="' + i + '">' + esc(l.name) + ' (' + l.numbers.length + ')</option>'; }).join('') + '</select>' +
-    '<button class="sec" onclick="addFromList()">أضف من قائمة</button><button class="sec" onclick="addDocs()">كل الأطباء (' + S.docs.length + ')</button><button class="sec" onclick="saveAsList()">احفظ كقائمة</button></div>' +
-    '<label>نوع الجدولة</label><select id="f_type" onchange="editVis()">' +
-    [['once', 'مرة واحدة'], ['interval', 'كل فترة (دقائق/ساعات)'], ['daily', 'كل يوم'], ['weekly', 'أسبوعيًا']].map(function (o) { return '<option value="' + o[0] + '"' + (s.type === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-    '<div id="g_start"><label id="l_start">التاريخ والوقت</label><input type="datetime-local" id="f_start" value="' + toLocalInput(s.startAt) + '"></div>' +
+    '<button class="sec" onclick="addFromList()">أضف</button><button class="sec" onclick="saveAsList()">احفظ كقائمة</button></div>' +
+    '<label>التكرار</label><select id="f_type" onchange="editVis()">' +
+    [['once', 'مرة واحدة'], ['interval', 'كل فترة'], ['daily', 'كل يوم'], ['weekly', 'كل أسبوع']].map(function (o) { return '<option value="' + o[0] + '"' + (s.type === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
     '<div id="g_int"><label>كل</label><div class="row"><input type="number" min="1" id="f_iv" value="' + (s.intervalMin % 60 === 0 ? s.intervalMin / 60 : s.intervalMin) + '"><select id="f_iu"><option value="1"' + (s.intervalMin % 60 ? ' selected' : '') + '>دقيقة</option><option value="60"' + (s.intervalMin % 60 === 0 ? ' selected' : '') + '>ساعة</option></select></div></div>' +
     '<div id="g_time"><label>الساعة</label><input type="time" id="f_time" value="' + pad(s.hour) + ':' + pad(s.minute) + '"></div>' +
     '<div id="g_days" class="days"><label>الأيام</label>' + DAYS.map(function (d) { return '<label><input type="checkbox" class="dchk" value="' + d[0] + '"' + (s.days.indexOf(+d[0]) >= 0 ? ' checked' : '') + '> ' + d[1] + '</label>'; }).join('') + '</div>' +
-    '<label>تنبيه / تذكير</label><select id="f_rem">' + [[0, 'تنبيه في الموعد بس'], [5, 'تذكير قبلها بـ 5 دقايق'], [10, 'تذكير قبلها بـ 10 دقايق'], [30, 'تذكير قبلها بنص ساعة'], [60, 'تذكير قبلها بساعة']].map(function (o) { return '<option value="' + o[0] + '"' + ((s.remMin == null ? 10 : s.remMin) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><div class="muted">في الموعد نفسه هييجي تنبيه بصوت واهتزاز وإشعار (لازم تسمح بالإشعارات).</div>' +
+    '<label>تنبيه / تذكير</label><select id="f_rem">' + [[0, 'تنبيه في الموعد بس'], [5, 'تذكير قبلها بـ 5 دقايق'], [10, 'تذكير قبلها بـ 10 دقايق'], [30, 'تذكير قبلها بنص ساعة'], [60, 'تذكير قبلها بساعة']].map(function (o) { return '<option value="' + o[0] + '"' + ((s.remMin == null ? 10 : s.remMin) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><div class="muted">في الموعد نفسه هييجي تنبيه بصوت واهتزاز وإشعار.</div></div>' +
     '<div class="row"><button onclick="saveSched()">حفظ</button><button class="sec" onclick="go(\'home\')">إلغاء</button></div></div>';
 }
 function editInit() { editVis(); cntNums(); }
@@ -345,7 +374,7 @@ function addDocs() {
 function editVis() {
   var t = $('f_type').value;
   $('g_start').style.display = (t === 'once' || t === 'interval') ? '' : 'none';
-  $('l_start').textContent = t === 'interval' ? 'تبدأ من' : 'التاريخ والوقت';
+  $('l_start').textContent = t === 'interval' ? 'تبدأ من' : 'امتى؟';
   $('g_int').style.display = t === 'interval' ? '' : 'none';
   $('g_time').style.display = (t === 'daily' || t === 'weekly') ? '' : 'none';
   $('g_days').style.display = t === 'weekly' ? '' : 'none';
@@ -482,7 +511,7 @@ function importData(inp) {
 }
 
 /* ---------- doctors / calls ---------- */
-var docTab = 'today', logDoc = null, logRes = '', logFU, editDoc = null, docQ = '', impPreview = null;
+var docTab = 'all', logDoc = null, logRes = '', logFU, editDoc = null, docQ = '', impPreview = null;
 var RES = [['ok', 'رد وتكلمنا'], ['interested', 'مهتم'], ['visit', 'طلب زيارة / عينات'], ['busy', 'مشغول، كلمه تاني'], ['noans', 'ما ردّش'], ['no', 'مش مهتم'], ['wrong', 'رقم غلط']];
 function resLabel(k) { var r = RES.find(function (x) { return x[0] === k; }); return r ? r[1] : ''; }
 function dayKey(t) { var d = new Date(t - 6 * 3600000); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
@@ -523,27 +552,30 @@ function docCard(d) {
   if (logDoc === d.id) h += logPanel();
   return h + '</div>';
 }
+var logMore = false;
 function logPanel() {
-  return '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)"><b>نتيجة المكالمة</b><div class="chips">' +
-    RES.map(function (r) { return '<span class="chip ' + (logRes === r[0] ? 'on' : '') + '" onclick="pickRes(\'' + r[0] + '\')">' + r[1] + '</span>'; }).join('') + '</div>' +
+  var chips = '<div class="chips">' + RES.map(function (r) { return '<span class="chip ' + (logRes === r[0] ? 'on' : '') + '" onclick="pickRes(\'' + r[0] + '\')">' + r[1] + '</span>'; }).join('') + '</div>';
+  if (!logMore) return '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)"><b>كانت إزاي المكالمة؟ دوس وهتتسجل</b>' + chips +
+    '<div class="row"><button class="sec" onclick="logMore=true;render()">+ ملاحظة أو متابعة</button><button class="sec" onclick="logDoc=null;render()">إلغاء</button></div></div>';
+  return '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)"><b>نتيجة المكالمة</b>' + chips +
     '<label>ملاحظة</label><textarea id="lg_note" placeholder="اتفقنا على إيه؟"></textarea>' +
-    '<label>متابعة</label><div class="chips">' + [['بدون', 0], ['بكرة', 1], ['بعد 3 أيام', 3], ['بعد أسبوع', 7], ['بعد أسبوعين', 14]].map(function (x) { return '<span class="chip ' + (logFU === (x[1] ? keyPlus(x[1]) : 0) ? 'on' : '') + '" onclick="setFU(' + x[1] + ')">' + x[0] + '</span>'; }).join('') + '</div>' +
+    '<label>كلمه تاني</label><div class="chips">' + [['لا', 0], ['بكرة', 1], ['بعد 3 أيام', 3], ['بعد أسبوع', 7], ['بعد أسبوعين', 14]].map(function (x) { return '<span class="chip ' + (logFU === (x[1] ? keyPlus(x[1]) : 0) ? 'on' : '') + '" onclick="setFU(' + x[1] + ')">' + x[0] + '</span>'; }).join('') + '</div>' +
     '<input type="date" id="lg_fu" onchange="logFU=keyFromInput(this.value);refreshChips()" style="margin-top:8px">' +
-    '<div class="row"><button onclick="saveLog()">حفظ</button><button class="sec" onclick="logDoc=null;render()">إلغاء</button></div></div>';
+    '<div class="row"><button onclick="saveLog()">حفظ</button><button class="sec" onclick="logDoc=null;logMore=false;render()">إلغاء</button></div></div>';
 }
-function openLog(id) { logDoc = id; logRes = ''; logFU = undefined; render(); }
-function pickRes(r) { var n = $('lg_note') ? $('lg_note').value : ''; logRes = r; if ((r === 'noans' || r === 'busy') && logFU === undefined) logFU = keyPlus(1); render(); if ($('lg_note')) $('lg_note').value = n; }
+function openLog(id) { logMore = false; logDoc = id; logRes = ''; logFU = undefined; render(); }
+function pickRes(r) { var n = $('lg_note') ? $('lg_note').value : ''; logRes = r; if ((r === 'noans' || r === 'busy') && logFU === undefined) logFU = keyPlus(1); if (!logMore) return saveLog(); render(); if ($('lg_note')) $('lg_note').value = n; }
 function setFU(n) { var nt = $('lg_note').value; logFU = n ? keyPlus(n) : 0; render(); $('lg_note').value = nt; }
 function refreshChips() {}
 function saveLog() {
   var d = S.docs.find(function (x) { return x.id === logDoc; }); if (!d) return;
   if (!logRes) return alert('اختار نتيجة المكالمة');
-  d.calls.unshift({ t: Date.now(), res: logRes, note: $('lg_note').value.trim() });
+  d.calls.unshift({ t: Date.now(), res: logRes, note: $('lg_note') ? $('lg_note').value.trim() : '' });
   d.last = Date.now(); d.state = logRes; d.fu = logFU || 0;
-  logDoc = null; save(); render();
+  logDoc = null; logMore = false; save(); render();
 }
 function vDocs() {
-  var tabs = [['today', 'النهارده'], ['all', 'كل الأطباء'], ['add', editDoc ? 'تعديل' : '+ إضافة'], ['import', 'استيراد']];
+  var tabs = [['all', 'كل الأطباء'], ['add', editDoc ? 'تعديل' : '+ دكتور جديد']];
   var h = '<div class="seg">' + tabs.map(function (x) { return '<button class="' + (docTab === x[0] ? 'on' : '') + '" onclick="docTab=\'' + x[0] + '\';if(x!==\'add\')editDoc=null;render()">' + x[1] + '</button>'; }).join('') + '</div>';
   if (docTab === 'today') {
     var tl = todayList(), done = S.docs.filter(calledToday);
@@ -557,8 +589,8 @@ function vDocs() {
       '<div class="row"><button class="sec" onclick="exportCSV()">تصدير الأطباء CSV</button></div>';
   } else if (docTab === 'add') {
     var d = S.docs.find(function (x) { return x.id === editDoc; }) || { name: '', phone: '', spec: '', notes: '', prio: 2 };
-    h += '<div class="card"><h3>' + (editDoc ? 'تعديل دكتور' : 'دكتور جديد') + '</h3><label>الاسم</label><input id="d_name" value="' + esc(d.name) + '"><label>الرقم</label><input id="d_phone" dir="ltr" inputmode="tel" value="' + esc(d.phone) + '"><label>التخصص</label><input id="d_spec" value="' + esc(d.spec) + '"><label>ملاحظات</label><textarea id="d_notes">' + esc(d.notes) + '</textarea><label>الأولوية</label><select id="d_prio"><option value="3"' + (d.prio === 3 ? ' selected' : '') + '>عالية</option><option value="2"' + (d.prio === 2 ? ' selected' : '') + '>عادية</option><option value="1"' + (d.prio === 1 ? ' selected' : '') + '>منخفضة</option></select>' +
-      '<div class="row"><button onclick="saveDoctor()">حفظ</button>' + (editDoc ? '<button class="red" onclick="delDoctor()">حذف</button>' : '') + '<button class="sec" onclick="editDoc=null;docTab=\'today\';render()">إلغاء</button></div></div>';
+    h += '<div class="card"><h3>' + (editDoc ? 'تعديل دكتور' : 'دكتور جديد') + '</h3><label>الاسم</label><input id="d_name" value="' + esc(d.name) + '"><label>الرقم</label><input id="d_phone" dir="ltr" inputmode="tel" value="' + esc(d.phone) + '"><div id="d_more" style="display:' + (editDoc ? 'block' : 'none') + '"><label>التخصص</label><input id="d_spec" value="' + esc(d.spec) + '"><label>ملاحظات</label><textarea id="d_notes">' + esc(d.notes) + '</textarea><label>الأولوية</label><select id="d_prio"><option value="3"' + (d.prio === 3 ? ' selected' : '') + '>عالية</option><option value="2"' + (d.prio === 2 ? ' selected' : '') + '>عادية</option><option value="1"' + (d.prio === 1 ? ' selected' : '') + '>منخفضة</option></select></div>' + (editDoc ? '' : '<button class="sec" onclick="$(\'d_more\').style.display=\'block\';this.remove()">+ تخصص وملاحظات</button>') +
+      '<div class="row"><button onclick="saveDoctor()">حفظ</button>' + (editDoc ? '<button class="red" onclick="delDoctor()">حذف</button>' : '') + '<button class="sec" onclick="editDoc=null;docTab=\'all\';render()">إلغاء</button></div></div>';
   } else {
     h += '<div class="card"><h3>استيراد بالنسخ واللصق</h3><div class="muted">سطر لكل دكتور: الاسم، الرقم، التخصص، ملاحظات (الفاصل فاصلة أو tab أو |). الترتيب مش مهم للرقم، بيتعرف لوحده.</div><textarea id="imp_txt" style="min-height:160px" placeholder="د. أحمد علي، 01012345678، باطنة، يحب الزيارة بعد 8م">' + '</textarea>' +
       '<div class="row"><button onclick="previewImport()">معاينة</button></div><div id="imp_prev"></div></div>';
@@ -579,7 +611,7 @@ function saveDoctor() {
   var d = S.docs.find(function (x) { return x.id === editDoc; });
   if (!d) { d = { id: uid(), calls: [], last: 0, state: '', fu: 0 }; S.docs.push(d); }
   d.name = n; d.phone = p; d.spec = $('d_spec').value.trim(); d.notes = $('d_notes').value.trim(); d.prio = +$('d_prio').value;
-  editDoc = null; docTab = 'today'; save(); render();
+  editDoc = null; docTab = 'all'; view = 'home'; save(); render(); window.scrollTo(0, 0);
 }
 function delDoctor() { if (confirm('حذف الدكتور وسجل مكالماته؟')) { S.docs = S.docs.filter(function (x) { return x.id !== editDoc; }); editDoc = null; docTab = 'all'; save(); render(); } }
 function parseDocs(text) {
@@ -603,7 +635,7 @@ function previewImport() {
 function doImport() {
   var have = {}; S.docs.forEach(function (d) { have[docPhone(d)] = 1; }); var n = 0;
   (impPreview || []).forEach(function (x) { if (have[normalize(x.phone)]) return; have[normalize(x.phone)] = 1; S.docs.push({ id: uid(), name: x.name, phone: x.phone, spec: x.spec, notes: x.notes, prio: 2, calls: [], last: 0, state: '', fu: 0 }); n++; });
-  save(); docTab = 'today'; render(); alert('تم استيراد ' + n + ' دكتور');
+  save(); docTab = 'all'; render(); alert('تم استيراد ' + n + ' دكتور');
 }
 function exportCSV() {
   var rows = [['الاسم', 'الرقم', 'التخصص', 'ملاحظات', 'آخر مكالمة', 'آخر نتيجة', 'متابعة']].concat(S.docs.map(function (d) { return [d.name, d.phone, d.spec, d.notes, d.last ? new Date(d.last).toLocaleString('en-GB') : '', resLabel(d.state), d.fu ? keyStr(d.fu) : '']; }));
