@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#128C7E">
+<link rel="manifest" href="manifest.webmanifest">
+<title>جدولة واتساب</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f2f2f2;color:#111;padding-bottom:76px}
+header{background:#128C7E;color:#fff;padding:14px 16px;font-size:20px;font-weight:700;position:sticky;top:0;z-index:5}
+main{padding:12px;max-width:640px;margin:0 auto}
+.card{background:#fff;border-radius:12px;padding:12px;margin:10px 0;box-shadow:0 1px 3px #0002}
+.card h3{margin:0 0 6px;font-size:17px}
+.muted{color:#666;font-size:13px}
+button,.btn{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:#128C7E;color:#fff;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+button.sec{background:#e3e3e3;color:#222}
+button.red{background:#c62828}
+button.big{width:100%;font-size:19px;padding:16px;margin:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row>*{flex:1}
+label{display:block;margin:12px 0 4px;font-weight:600}
+input,textarea,select{font:inherit;width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;background:#fff}
+textarea{min-height:90px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ccc;z-index:5}
+nav button{flex:1;background:none;color:#555;border-radius:0;padding:12px 2px;font-size:13px}
+nav button.on{color:#128C7E;font-weight:700;border-top:3px solid #128C7E}
+.banner{background:#fff3cd;border:2px solid #f0ad00;border-radius:12px;padding:12px;margin:10px 0}
+.ok{color:#2e7d32}.bad{color:#c62828}
+.days label{display:inline-block;margin:4px 8px 4px 0;font-weight:400}
+.days input{width:auto}
+.num{font-size:26px;direction:ltr;text-align:center;font-weight:700;margin:10px 0}
+.msg{white-space:pre-wrap;background:#f7f7f7;border-radius:8px;padding:8px;margin:6px 0}
+progress{width:100%}
+</style>
+</head>
+<body>
+<header id="hd">جدولة واتساب</header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+'use strict';
+var KEY = 'wasched.v1';
+var S = load();
+var view = 'home', editId = null, runId = null, opened = false;
+var DAYS = [['6','السبت'],['0','الأحد'],['1','الاثنين'],['2','الثلاثاء'],['3','الأربعاء'],['4','الخميس'],['5','الجمعة']];
+
+function load() {
+  try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.schedules) return d; } catch (e) {}
+  return { cc: '20', lists: [], schedules: [], runs: [], log: [], keepAwake: false };
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function $(id) { return document.getElementById(id); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function normalize(raw) {
+  var ar = '٠١٢٣٤٥٦٧٨٩';
+  var d = String(raw).split('').map(function (ch) { var i = ar.indexOf(ch); return i >= 0 ? String(i) : ch; }).join('').replace(/[^\d+]/g, '');
+  if (d.charAt(0) === '+') d = d.slice(1);
+  else if (d.slice(0, 2) === '00') d = d.slice(2);
+  else if (d.charAt(0) === '0') d = S.cc + d.slice(1);
+  return d.replace(/\D/g, '');
+}
+function splitNums(t) { return String(t).split(/[\n,;،؛]+/).map(function (x) { return x.trim(); }).filter(Boolean); }
+function fmt(t) {
+  try { return new Date(t).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }); }
+  catch (e) { return new Date(t).toString(); }
+}
+function fmtShort(t) { var d = new Date(t); return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+function computeNext(s, from) {
+  if (s.type === 'once') return s.startAt > from ? s.startAt : 0;
+  if (s.type === 'interval') {
+    var step = Math.max(1, s.intervalMin) * 60000;
+    if (s.startAt > from) return s.startAt;
+    return s.startAt + (Math.floor((from - s.startAt) / step) + 1) * step;
+  }
+  for (var d = 0; d <= 8; d++) {
+    var c = new Date(from);
+    c.setDate(c.getDate() + d);
+    c.setHours(s.hour, s.minute, 0, 0);
+    if (c.getTime() <= from) continue;
+    if (s.type === 'weekly' && s.days.indexOf(c.getDay()) < 0) continue;
+    return c.getTime();
+  }
+  return 0;
+}
+function describe(s) {
+  var tm = String(s.hour).padStart(2, '0') + ':' + String(s.minute).padStart(2, '0');
+  if (s.type === 'once') return 'مرة واحدة';
+  if (s.type === 'interval') return s.intervalMin % 60 === 0 ? 'كل ' + (s.intervalMin / 60) + ' ساعة' : 'كل ' + s.intervalMin + ' دقيقة';
+  if (s.type === 'daily') return 'كل يوم الساعة ' + tm;
+  return 'أسبوعيًا (' + DAYS.filter(function (d) { return s.days.indexOf(+d[0]) >= 0; }).map(function (d) { return d[1]; }).join('، ') + ') ' + tm;
+}
+
+/* ---------- runs / alerts ---------- */
+function createRun(s, late) {
+  var nums = s.numbers.map(normalize).filter(function (n) { return n.length >= 7; });
+  var r = { id: uid(), sid: s.id, name: s.name, message: s.message, numbers: nums, idx: 0, due: Date.now(), late: !!late, sent: 0, skipped: 0 };
+  S.runs.push(r);
+  return r;
+}
+function startRunNow(sid) {
+  var s = S.schedules.find(function (x) { return x.id === sid; });
+  if (!s) return;
+  var r = createRun(s, false);
+  save(); openRun(r.id);
+}
+function tick() {
+  var now = Date.now(), changed = false, fired = [];
+  S.schedules.forEach(function (s) {
+    if (s.enabled && s.nextRun && s.nextRun <= now) {
+      var late = now - s.nextRun > 120000;
+      var r = createRun(s, late);
+      fired.push(r);
+      if (s.type === 'once') { s.enabled = false; s.nextRun = 0; }
+      else s.nextRun = computeNext(s, now);
+      changed = true;
+    }
+  });
+  if (changed) {
+    save();
+    fired.forEach(alertRun);
+    if (view === 'home') render();
+  }
+}
+function alertRun(r) {
+  try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {}
+  beep();
+  notify('حان وقت: ' + r.name, r.numbers.length + ' رقم. افتح التطبيق وابدأ الإرسال.');
+}
+var actx;
+function beep() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.35, 0.7].forEach(function (t) {
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.connect(g); g.connect(actx.destination); o.frequency.value = 880; g.gain.value = 0.2;
+      o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.2);
+    });
+  } catch (e) {}
+}
+function notify(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  var opts = { body: body, tag: 'wasched', renotify: true, vibrate: [300, 150, 300], requireInteraction: true };
+  if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+    navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(title, opts); }).catch(function () { try { new Notification(title, opts); } catch (e) {} });
+  } else { try { new Notification(title, opts); } catch (e) {} }
+}
+
+/* ---------- wake lock ---------- */
+var lock = null;
+function wantLock() {
+  if (!S.keepAwake || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () {});
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') { wantLock(); tick(); if (view === 'run') render(); }
+});
+
+/* ---------- views ---------- */
+var TABS = [['home', 'الرئيسية'], ['edit', '+ جدولة'], ['lists', 'القوائم'], ['log', 'السجل'], ['settings', 'الإعدادات']];
+function go(v, id) { view = v; if (v === 'edit') editId = id || null; render(); window.scrollTo(0, 0); }
+
+function render() {
+  $('nav').innerHTML = TABS.map(function (t) {
+    return '<button class="' + (view === t[0] || (view === 'run' && t[0] === 'home') ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + t[1] + '</button>';
+  }).join('');
+  var f = { home: vHome, edit: vEdit, lists: vLists, log: vLog, settings: vSettings, run: vRun }[view];
+  $('app').innerHTML = f();
+  if (view === 'edit') editInit();
+}
+
+function vHome() {
+  var h = '';
+  if (S.runs.length) {
+    h += '<div class="banner"><b>طوابير جاهزة للإرسال</b>';
+    S.runs.forEach(function (r) {
+      h += '<div class="row"><div style="flex:3"><b>' + esc(r.name) + '</b>' + (r.late ? ' <span class="bad">(فاتت)</span>' : '') +
+        '<div class="muted">' + (r.numbers.length - r.idx) + ' رقم متبقي من ' + r.numbers.length + ' - ' + fmtShort(r.due) + '</div></div>' +
+        '<button onclick="openRun(\'' + r.id + '\')">ابدأ</button>' +
+        '<button class="sec" onclick="dropRun(\'' + r.id + '\')">حذف</button></div>';
+    });
+    h += '</div>';
+  }
+  h += '<div class="card muted">التطبيق ده مش بيبعت لوحده. وقت الجدولة بيطلع تنبيه، وانت بتضغط "افتح واتساب" وبعدين "إرسال" لكل رقم. لازم التطبيق يكون مفتوح (ولو في الخلفية) وقت الموعد.</div>';
+  if (!S.schedules.length) h += '<div class="card">لا توجد جدولات. اضغط "+ جدولة".</div>';
+  S.schedules.slice().sort(function (a, b) { return (a.nextRun || 9e15) - (b.nextRun || 9e15); }).forEach(function (s) {
+    h += '<div class="card"><h3>' + esc(s.name) + '</h3><div class="msg">' + esc(s.message.slice(0, 120)) + '</div>' +
+      '<div class="muted">' + s.numbers.length + ' رقم - ' + describe(s) + '</div>' +
+      '<div class="muted">' + (s.enabled && s.nextRun ? 'القادم: ' + fmt(s.nextRun) : 'متوقفة / انتهت') + '</div>' +
+      '<div class="row"><button onclick="startRunNow(\'' + s.id + '\')">ابدأ الآن</button>' +
+      '<button class="sec" onclick="toggle(\'' + s.id + '\')">' + (s.enabled && s.nextRun ? 'إيقاف' : 'تفعيل') + '</button>' +
+      '<button class="sec" onclick="go(\'edit\',\'' + s.id + '\')">تعديل</button>' +
+      '<button class="red" onclick="delSched(\'' + s.id + '\')">حذف</button></div></div>';
+  });
+  return h;
+}
+function toggle(id) {
+  var s = S.schedules.find(function (x) { return x.id === id; });
+  if (s.enabled && s.nextRun) { s.enabled = false; }
+  else {
+    s.nextRun = computeNext(s, Date.now());
+    if (!s.nextRun) { alert('الموعد انتهى. عدّل الجدولة وحدد وقتًا جديدًا.'); return; }
+    s.enabled = true;
+  }
+  save(); render();
+}
+function delSched(id) { if (confirm('حذف الجدولة؟')) { S.schedules = S.schedules.filter(function (x) { return x.id !== id; }); save(); render(); } }
+function dropRun(id) { if (confirm('حذف الطابور؟')) { S.runs = S.runs.filter(function (x) { return x.id !== id; }); save(); render(); } }
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function toLocalInput(t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function vEdit() {
+  var s = S.schedules.find(function (x) { return x.id === editId; }) || { name: '', message: '', numbers: [], type: 'once', startAt: Date.now() + 600000, intervalMin: 60, hour: 9, minute: 0, days: [] };
+  return '<div class="card"><h3>' + (editId ? 'تعديل الجدولة' : 'جدولة جديدة') + '</h3>' +
+    '<label>الاسم</label><input id="f_name" value="' + esc(s.name) + '" placeholder="مثال: تذكير الحصة">' +
+    '<label>نص الرسالة</label><textarea id="f_msg" placeholder="اكتب الرسالة">' + esc(s.message) + '</textarea>' +
+    '<label>الأرقام (رقم في كل سطر)</label><textarea id="f_nums" dir="ltr" placeholder="01012345678&#10;+201112223334">' + esc(s.numbers.join('\n')) + '</textarea>' +
+    '<div class="row"><select id="f_list"><option value="">إضافة من قائمة...</option>' + S.lists.map(function (l, i) { return '<option value="' + i + '">' + esc(l.name) + ' (' + l.numbers.length + ')</option>'; }).join('') + '</select>' +
+    '<button class="sec" onclick="addFromList()">أضف</button><button class="sec" onclick="saveAsList()">احفظ كقائمة</button></div>' +
+    '<label>نوع الجدولة</label><select id="f_type" onchange="editVis()">' +
+    [['once', 'مرة واحدة'], ['interval', 'كل فترة (دقائق/ساعات)'], ['daily', 'كل يوم'], ['weekly', 'أسبوعيًا']].map(function (o) { return '<option value="' + o[0] + '"' + (s.type === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+    '<div id="g_start"><label id="l_start">التاريخ والوقت</label><input type="datetime-local" id="f_start" value="' + toLocalInput(s.startAt) + '"></div>' +
+    '<div id="g_int"><label>كل</label><div class="row"><input type="number" min="1" id="f_iv" value="' + (s.intervalMin % 60 === 0 ? s.intervalMin / 60 : s.intervalMin) + '"><select id="f_iu"><option value="1"' + (s.intervalMin % 60 ? ' selected' : '') + '>دقيقة</option><option value="60"' + (s.intervalMin % 60 === 0 ? ' selected' : '') + '>ساعة</option></select></div></div>' +
+    '<div id="g_time"><label>الساعة</label><input type="time" id="f_time" value="' + pad(s.hour) + ':' + pad(s.minute) + '"></div>' +
+    '<div id="g_days" class="days"><label>الأيام</label>' + DAYS.map(function (d) { return '<label><input type="checkbox" class="dchk" value="' + d[0] + '"' + (s.days.indexOf(+d[0]) >= 0 ? ' checked' : '') + '> ' + d[1] + '</label>'; }).join('') + '</div>' +
+    '<div class="row"><button onclick="saveSched()">حفظ</button><button class="sec" onclick="go(\'home\')">إلغاء</button></div></div>';
+}
+function editInit() { editVis(); }
+function editVis() {
+  var t = $('f_type').value;
+  $('g_start').style.display = (t === 'once' || t === 'interval') ? '' : 'none';
+  $('l_start').textContent = t === 'interval' ? 'تبدأ من' : 'التاريخ والوقت';
+  $('g_int').style.display = t === 'interval' ? '' : 'none';
+  $('g_time').style.display = (t === 'daily' || t === 'weekly') ? '' : 'none';
+  $('g_days').style.display = t === 'weekly' ? '' : 'none';
+}
+function addFromList() {
+  var i = $('f_list').value; if (i === '') return;
+  var cur = splitNums($('f_nums').value);
+  $('f_nums').value = cur.concat(S.lists[+i].numbers).filter(function (x, k, a) { return a.indexOf(x) === k; }).join('\n');
+}
+function saveAsList() {
+  var n = splitNums($('f_nums').value); if (!n.length) return;
+  var name = prompt('اسم القائمة؟'); if (!name) return;
+  S.lists = S.lists.filter(function (l) { return l.name !== name; }); S.lists.push({ name: name, numbers: n }); save();
+  alert('تم حفظ القائمة');
+}
+function saveSched() {
+  var t = $('f_type').value, msg = $('f_msg').value, nums = splitNums($('f_nums').value);
+  if (!msg.trim()) return alert('اكتب نص الرسالة');
+  if (!nums.length) return alert('أضف رقمًا واحدًا على الأقل');
+  var s = { id: editId || uid(), name: $('f_name').value.trim() || 'جدولة', message: msg, numbers: nums, type: t, enabled: true,
+    startAt: new Date($('f_start').value).getTime() || Date.now(), intervalMin: 60, hour: 9, minute: 0, days: [], nextRun: 0 };
+  if (t === 'interval') {
+    s.intervalMin = (parseInt($('f_iv').value, 10) || 0) * parseInt($('f_iu').value, 10);
+    if (s.intervalMin <= 0) return alert('اكتب مدة صحيحة');
+  }
+  if (t === 'daily' || t === 'weekly') {
+    var tm = ($('f_time').value || '09:00').split(':'); s.hour = +tm[0]; s.minute = +tm[1];
+  }
+  if (t === 'weekly') {
+    s.days = Array.prototype.slice.call(document.querySelectorAll('.dchk:checked')).map(function (c) { return +c.value; });
+    if (!s.days.length) return alert('اختر يومًا واحدًا على الأقل');
+  }
+  s.nextRun = computeNext(s, Date.now());
+  if (!s.nextRun) return alert('اختر وقتًا في المستقبل');
+  var i = S.schedules.findIndex(function (x) { return x.id === s.id; });
+  if (i >= 0) S.schedules[i] = s; else S.schedules.push(s);
+  save(); go('home');
+}
+
+function vLists() {
+  var h = '<div class="card"><h3>قائمة جديدة</h3><label>الاسم</label><input id="l_name"><label>الأرقام (رقم في كل سطر)</label><textarea id="l_nums" dir="ltr"></textarea>' +
+    '<div class="row"><button onclick="addList()">حفظ القائمة</button></div></div>';
+  S.lists.forEach(function (l, i) {
+    h += '<div class="card"><h3>' + esc(l.name) + ' (' + l.numbers.length + ')</h3><div class="muted" dir="ltr">' + esc(l.numbers.slice(0, 5).join(', ')) + (l.numbers.length > 5 ? ' ...' : '') + '</div>' +
+      '<div class="row"><button class="sec" onclick="editList(' + i + ')">تعديل</button><button class="red" onclick="delList(' + i + ')">حذف</button></div></div>';
+  });
+  return h;
+}
+function addList() {
+  var n = $('l_name').value.trim(), l = splitNums($('l_nums').value);
+  if (!n || !l.length) return alert('اكتب اسمًا وأرقامًا');
+  S.lists = S.lists.filter(function (x) { return x.name !== n; }); S.lists.push({ name: n, numbers: l }); save(); render();
+}
+function editList(i) { render(); $('l_name').value = S.lists[i].name; $('l_nums').value = S.lists[i].numbers.join('\n'); window.scrollTo(0, 0); }
+function delList(i) { if (confirm('حذف القائمة؟')) { S.lists.splice(i, 1); save(); render(); } }
+
+function vLog() {
+  var h = '<div class="row"><button class="sec" onclick="if(confirm(\'مسح السجل؟\')){S.log=[];save();render()}">مسح السجل</button></div>';
+  if (!S.log.length) h += '<div class="card">السجل فاضي.</div>';
+  S.log.slice(0, 300).forEach(function (e) {
+    h += '<div class="card"><b class="' + (e.ok ? 'ok' : 'bad') + '">' + (e.ok ? '✓ تم' : '✗ تخطي') + '</b> ' + esc(e.name) + ' ← <span dir="ltr">' + esc(e.number) + '</span><div class="muted">' + fmtShort(e.t) + '</div></div>';
+  });
+  return h;
+}
+function logEntry(r, n, ok) { S.log.unshift({ t: Date.now(), name: r.name, number: n, ok: ok }); if (S.log.length > 500) S.log.length = 500; }
+
+/* ---------- queue ---------- */
+function openRun(id) { runId = id; opened = false; view = 'run'; render(); window.scrollTo(0, 0); }
+function curRun() { return S.runs.find(function (x) { return x.id === runId; }); }
+function vRun() {
+  var r = curRun();
+  if (!r) { view = 'home'; return vHome(); }
+  if (r.idx >= r.numbers.length) {
+    return '<div class="card"><h3>خلصنا ✓</h3><div>' + esc(r.name) + '</div><div class="muted">تم: ' + r.sent + ' - تخطي: ' + r.skipped + '</div>' +
+      '<button class="big" onclick="finishRun()">رجوع للرئيسية</button></div>';
+  }
+  var n = r.numbers[r.idx];
+  var url = 'https://wa.me/' + n + '?text=' + encodeURIComponent(r.message);
+  return '<div class="card"><h3>' + esc(r.name) + '</h3><progress max="' + r.numbers.length + '" value="' + r.idx + '"></progress>' +
+    '<div class="muted">الرقم ' + (r.idx + 1) + ' من ' + r.numbers.length + '</div>' +
+    '<div class="num">+' + esc(n) + '</div><div class="msg">' + esc(r.message) + '</div>' +
+    '<a class="btn big" style="display:block;' + (opened ? 'background:#999' : '') + '" href="' + url + '" target="_blank" rel="noopener" onclick="opened=true;setTimeout(render,300)">١) افتح واتساب (الرسالة جاهزة)</a>' +
+    '<div class="muted">في واتساب اضغط زر الإرسال الأخضر، وارجع للتطبيق.</div>' +
+    '<button class="big" style="' + (opened ? '' : 'background:#999') + '" onclick="nextNum(true)">٢) تم الإرسال، التالي ←</button>' +
+    '<div class="row"><button class="sec" onclick="nextNum(false)">تخطي الرقم</button><button class="sec" onclick="go(\'home\')">إيقاف مؤقت</button><button class="red" onclick="dropRun(\'' + r.id + '\')">إلغاء الطابور</button></div></div>';
+}
+function nextNum(ok) {
+  var r = curRun(); if (!r) return;
+  logEntry(r, r.numbers[r.idx], ok);
+  if (ok) r.sent++; else r.skipped++;
+  r.idx++; opened = false; save(); render(); window.scrollTo(0, 0);
+}
+function finishRun() { S.runs = S.runs.filter(function (x) { return x.id !== runId; }); save(); go('home'); }
+
+/* ---------- settings ---------- */
+function vSettings() {
+  var perm = 'Notification' in window ? Notification.permission : 'غير مدعوم';
+  var inst = window.matchMedia('(display-mode: standalone)').matches;
+  return '<div class="card"><h3>الإشعارات</h3><div>الحالة: <b>' + perm + '</b></div>' +
+    '<div class="row"><button onclick="askPerm()">السماح بالإشعارات</button><button class="sec" onclick="alertRun({name:\'تجربة\',numbers:[1]})">جرّب تنبيه</button></div></div>' +
+    '<div class="card"><h3>إبقاء الشاشة شغالة</h3><div class="muted">المتصفح بيوقف الصفحات في الخلفية بعد فترة. لو عايز التنبيه يوصل في الموعد، سيب التطبيق مفتوح والشاشة شغالة (وفي الشاحن).</div>' +
+    '<label><input type="checkbox" style="width:auto" ' + (S.keepAwake ? 'checked' : '') + ' onchange="S.keepAwake=this.checked;save();wantLock()"> منع إطفاء الشاشة طالما التطبيق مفتوح</label></div>' +
+    '<div class="card"><h3>كود الدولة</h3><div class="muted">الأرقام اللي بتبدأ بـ 0 بيتحط قبلها الكود. 20 = مصر.</div><input id="cc" value="' + esc(S.cc) + '" inputmode="numeric" onchange="S.cc=this.value.replace(/\\D/g,\'\')||\'20\';save()"></div>' +
+    '<div class="card"><h3>نسخة احتياطية</h3><div class="row"><button onclick="exportData()">تصدير</button><button class="sec" onclick="$(\'imp\').click()">استيراد</button></div>' +
+    '<input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importData(this)"></div>' +
+    '<div class="card"><h3>التثبيت</h3><div>' + (inst ? 'مثبّت كتطبيق ✓' : 'في كروم: القائمة (⋮) ← "إضافة إلى الشاشة الرئيسية" أو "تثبيت التطبيق".') + '</div></div>' +
+    '<div class="card"><h3>تنبيه</h3><div class="muted">إرسال رسائل لناس مش متوقعينها أو لعدد كبير ممكن يعرّض رقمك للحظر من واتساب. ابعت بس لناس تعرفهم. التطبيق مش تابع لواتساب. بياناتك محفوظة على موبايلك بس.</div></div>' +
+    '<div class="card"><button class="red" onclick="if(confirm(\'مسح كل البيانات؟\')){localStorage.removeItem(KEY);S=load();render()}">مسح كل البيانات</button></div>';
+}
+function askPerm() {
+  if (!('Notification' in window)) return alert('المتصفح لا يدعم الإشعارات');
+  Notification.requestPermission().then(function () { render(); });
+}
+function exportData() {
+  var blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'wa-scheduler-backup.json';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function importData(inp) {
+  var f = inp.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    try {
+      var d = JSON.parse(rd.result);
+      if (!d || !Array.isArray(d.schedules) || !Array.isArray(d.lists)) throw 0;
+      if (!confirm('هيتم استبدال البيانات الحالية. متأكد؟')) return;
+      S = Object.assign({ cc: '20', runs: [], log: [], keepAwake: false }, d); save(); render(); alert('تم الاستيراد');
+    } catch (e) { alert('الملف غير صالح'); }
+  };
+  rd.readAsText(f);
+}
+
+/* ---------- boot ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+render();
+tick();
+setInterval(tick, 1000);
+wantLock();
+</script>
+</body>
+</html>
