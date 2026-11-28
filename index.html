@@ -352,11 +352,11 @@ function vEdit() {
     '<label>الرسالة</label><textarea id="f_msg" placeholder="اكتب الرسالة">' + esc(s.message) + '</textarea>' +
     '<label>الأرقام <span class="cnt" id="f_cnt"></span></label><div class="tip">تبعت لأكتر من رقم؟ اكتب كل رقم في سطر. هتبعتلهم واحد ورا التاني.</div><textarea id="f_nums" dir="ltr" oninput="cntNums()" placeholder="01012345678&#10;+201112223334">' + esc(s.numbers.join('\n')) + '</textarea>' +
     '<div class="row"><button class="sec" onclick="addDocs()">كل الأطباء (' + S.docs.length + ')</button></div>' +
+    (S.lists.length ? '<div class="row"><select id="f_list"><option value="">من قائمة محفوظة...</option>' + S.lists.map(function (l, i) { return '<option value="' + i + '">' + esc(l.name) + ' (' + l.numbers.length + ' رقم)</option>'; }).join('') + '</select><button class="sec" onclick="addFromList()">أضف القائمة</button></div>' : '') +
     '<div id="g_start"><label id="l_start">امتى؟</label><input type="datetime-local" id="f_start" value="' + toLocalInput(s.startAt) + '"></div>' +
     '<button class="sec" id="adv_btn" style="margin:8px 0" onclick="$(\'f_adv\').style.display=\'block\';this.remove()">+ خيارات تانية (تكرار، تذكير، اسم)</button>' +
     '<div id="f_adv" style="display:' + ((editId && (s.type !== 'once' || s.remMin === 0)) ? 'block' : 'none') + '"><label>الاسم</label><input id="f_name" value="' + esc(s.name) + '" placeholder="مثال: تذكير الحصة">' +
-    '<div class="row"><select id="f_list"><option value="">إضافة من قائمة...</option>' + S.lists.map(function (l, i) { return '<option value="' + i + '">' + esc(l.name) + ' (' + l.numbers.length + ')</option>'; }).join('') + '</select>' +
-    '<button class="sec" onclick="addFromList()">أضف</button><button class="sec" onclick="saveAsList()">احفظ كقائمة</button></div>' +
+    '<div class="row"><button class="sec" onclick="saveAsList()">احفظ الأرقام دي كقائمة</button></div>' +
     '<label>التكرار</label><select id="f_type" onchange="editVis()">' +
     [['once', 'مرة واحدة'], ['interval', 'كل فترة'], ['daily', 'كل يوم'], ['weekly', 'كل أسبوع']].map(function (o) { return '<option value="' + o[0] + '"' + (s.type === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
     '<div id="g_int"><label>كل</label><div class="row"><input type="number" min="1" id="f_iv" value="' + (s.intervalMin % 60 === 0 ? s.intervalMin / 60 : s.intervalMin) + '"><select id="f_iu"><option value="1"' + (s.intervalMin % 60 ? ' selected' : '') + '>دقيقة</option><option value="60"' + (s.intervalMin % 60 === 0 ? ' selected' : '') + '>ساعة</option></select></div></div>' +
@@ -381,8 +381,9 @@ function editVis() {
 }
 function addFromList() {
   var i = $('f_list').value; if (i === '') return;
-  var cur = splitNums($('f_nums').value);
-  $('f_nums').value = cur.concat(S.lists[+i].numbers).filter(function (x, k, a) { return a.indexOf(x) === k; }).join('\n'); cntNums();
+  var cur = splitNums($('f_nums').value), L = S.lists[+i];
+  $('f_nums').value = cur.concat(L.numbers).filter(function (x, k, a) { return a.indexOf(x) === k; }).join('\n'); cntNums();
+  toast('تمت إضافة ' + L.numbers.length + ' رقم من "' + L.name + '"');
 }
 function saveAsList() {
   var n = splitNums($('f_nums').value); if (!n.length) return;
