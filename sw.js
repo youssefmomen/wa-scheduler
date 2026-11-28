@@ -1,4 +1,4 @@
-const CACHE = 'wasched-v6';
+const CACHE = 'wasched-v7';
 const FILES = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
